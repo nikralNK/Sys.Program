@@ -1,0 +1,113 @@
+:root {
+  /* Палитру я вынесла в переменные, чтобы состояния процессов и устройств
+     использовали одинаковые цвета во всех частях интерфейса. */
+  color-scheme: light;
+  --ink: #17212b;
+  --muted: #65717d;
+  --line: #cbd3db;
+  --surface: #ffffff;
+  --canvas: #eef1f4;
+  --green: #247a59;
+  --blue: #256b9b;
+  --coral: #c8513d;
+  --yellow: #d59b24;
+  --violet: #76538f;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; min-height: 100%; }
+body { font-family: "Segoe UI", Arial, sans-serif; color: var(--ink); background: var(--canvas); letter-spacing: 0; }
+button, select, input { font: inherit; letter-spacing: 0; }
+button { border: 1px solid #7e8b97; background: #fff; color: var(--ink); padding: 8px 12px; border-radius: 4px; cursor: pointer; }
+button:hover { border-color: var(--blue); color: var(--blue); }
+button.active { background: var(--ink); color: #fff; border-color: var(--ink); }
+select, input { min-height: 36px; border: 1px solid #9da8b2; border-radius: 4px; background: #fff; color: var(--ink); padding: 6px 9px; }
+
+.app-header { min-height: 76px; display: flex; align-items: center; justify-content: space-between; gap: 24px; padding: 12px 18px; background: var(--ink); color: #fff; border-bottom: 4px solid var(--green); }
+.app-header h1 { margin: 0; font-size: 22px; }
+.app-header p { margin: 2px 0 0; color: #bfc9d2; font-size: 13px; }
+.header-controls { display: flex; align-items: end; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+.header-controls label { display: grid; gap: 3px; color: #dce3e8; font-size: 11px; }
+.header-controls button, .header-controls select { min-height: 36px; }
+
+/* Основную область я делю на левый диспетчер и правую часть с работой CPU. */
+.workspace { display: grid; grid-template-columns: minmax(340px, 31%) minmax(0, 69%); gap: 8px; min-height: calc(100vh - 76px); padding: 8px; }
+.left-column, .right-column { display: grid; gap: 8px; min-width: 0; }
+.left-column { grid-template-rows: 300px minmax(350px, 1fr); }
+.right-column { grid-template-rows: 210px minmax(250px, .9fr) minmax(240px, 1fr); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 4px; min-width: 0; overflow: hidden; }
+.section-heading { min-height: 65px; padding: 12px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--line); }
+.section-heading.compact { min-height: 58px; padding-block: 9px; }
+.section-heading h2, .dialog-heading h2 { margin: 1px 0 0; font-size: 16px; }
+.eyebrow { display: block; color: var(--muted); text-transform: uppercase; font-size: 10px; font-weight: 700; }
+.metric { color: var(--muted); font: 12px Consolas, monospace; white-space: nowrap; }
+
+.program-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; padding: 12px; }
+.program { height: 94px; padding: 8px; border: 1px solid var(--line); border-left: 4px solid var(--program-color); border-radius: 4px; background: #fff; text-align: left; display: grid; align-content: space-between; }
+.program:hover { border-color: var(--program-color); color: var(--ink); background: #f7f9fa; }
+.program-mark { width: 31px; height: 31px; display: grid; place-items: center; color: #fff; background: var(--program-color); border-radius: 3px; font-weight: 800; font-size: 12px; }
+.program strong { display: block; font-size: 12px; overflow: hidden; text-overflow: ellipsis; }
+.program small { color: var(--muted); font-size: 10px; }
+
+.process-panel { display: grid; grid-template-rows: auto 30px 1fr; }
+.process-columns, .process-row { display: grid; grid-template-columns: minmax(130px, 1.4fr) 105px 48px; gap: 6px; align-items: center; }
+.process-columns { padding: 7px 12px; color: var(--muted); background: #f4f6f8; font-size: 10px; text-transform: uppercase; border-bottom: 1px solid var(--line); }
+.process-list { overflow: auto; }
+.process-row { min-height: 52px; width: 100%; padding: 7px 12px; border: 0; border-bottom: 1px solid #e3e7eb; border-radius: 0; text-align: left; }
+.process-row:hover, .process-row.selected { color: var(--ink); background: #edf4f7; border-color: #e3e7eb; }
+.process-name { min-width: 0; }
+.process-name strong, .process-name small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.process-name small { color: var(--muted); font: 10px Consolas, monospace; }
+.state { font-size: 11px; font-weight: 700; }
+.state.running { color: var(--green); }.state.ready { color: var(--blue); }.state.blocked { color: var(--coral); }.state.completed { color: var(--muted); }
+.cpu-mini { font: 12px Consolas, monospace; text-align: right; }
+
+.timeline-panel { display: grid; grid-template-rows: auto 28px 1fr; }
+.clock { display: flex; align-items: baseline; gap: 8px; }.clock span { color: var(--muted); font-size: 11px; }.clock strong { font: 25px Consolas, monospace; }
+.timeline-labels { padding: 7px 14px; display: flex; justify-content: space-between; color: var(--muted); font-size: 10px; text-transform: uppercase; border-bottom: 1px solid var(--line); }
+/* Ширина 24 ячеек остаётся стабильной, поэтому добавление такта не сдвигает остальной интерфейс. */
+.timeline { display: grid; grid-template-columns: repeat(24, minmax(26px, 1fr)); min-height: 100px; overflow: hidden; }
+.tick { position: relative; border-right: 1px solid var(--line); display: grid; place-items: center; color: #fff; background: #dde3e8; font-weight: 800; }
+.tick.idle { color: #7b8792; }.tick small { position: absolute; bottom: 4px; font: 9px Consolas, monospace; color: currentColor; opacity: .8; }
+
+.middle-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; min-height: 0; }
+.context-panel, .asm-panel { display: grid; grid-template-rows: auto 1fr; }
+.context { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-content: start; gap: 10px 18px; padding: 14px; overflow: auto; }
+.context-item { border-bottom: 1px solid #e1e6ea; padding-bottom: 7px; }
+.context-item span, .context-item strong { display: block; }.context-item span { color: var(--muted); font-size: 10px; text-transform: uppercase; }.context-item strong { margin-top: 3px; font: 13px Consolas, monospace; overflow-wrap: anywhere; }
+.status-badge { padding: 5px 8px; border: 1px solid currentColor; border-radius: 3px; font: 11px Consolas, monospace; }.status-badge.idle { color: var(--muted); }.status-badge.busy { color: var(--green); }
+.asm-panel pre { margin: 0; padding: 15px 18px; overflow: auto; background: #111a22; color: #c9e8d9; font: 13px/1.7 Consolas, monospace; }
+.asm-panel pre .active-line { color: #fff; background: #285d47; }
+
+.resources-panel { display: grid; grid-template-rows: auto 1fr auto; }
+.resource-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 15px 28px; padding: 15px; align-content: center; }
+.resource > div:first-child { display: flex; justify-content: space-between; font-size: 12px; }.resource strong { font: 11px Consolas, monospace; }
+.meter { height: 13px; margin-top: 7px; border: 1px solid #a9b2ba; background: #e4e8eb; overflow: hidden; }.meter i { display: block; width: 0; height: 100%; background: var(--green); transition: width .2s ease; }
+.resource:nth-child(2) .meter i { background: var(--blue); }.resource:nth-child(3) .meter i { background: var(--coral); }.resource:nth-child(4) .meter i { background: var(--violet); }
+.event-log { min-height: 36px; padding: 9px 14px; color: var(--muted); background: #f4f6f8; border-top: 1px solid var(--line); font: 11px Consolas, monospace; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.empty-state { color: var(--muted); padding: 22px 14px; }
+
+dialog { width: min(470px, calc(100vw - 30px)); border: 1px solid #76838f; border-radius: 6px; padding: 0; color: var(--ink); box-shadow: 0 18px 50px #17212b42; }
+dialog::backdrop { background: #17212b99; }
+#process-form { display: grid; gap: 12px; padding: 20px; }
+.dialog-heading { margin-bottom: 3px; }
+#process-form label { display: grid; gap: 5px; font-size: 12px; color: var(--muted); }
+.dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 5px; }
+.dialog-actions button:last-child { background: var(--green); color: #fff; border-color: var(--green); }
+
+/* На узком экране я перестраиваю пять функциональных областей в одну колонку. */
+@media (max-width: 900px) {
+  .app-header { align-items: flex-start; flex-direction: column; }
+  .header-controls { justify-content: flex-start; }
+  .workspace { grid-template-columns: 1fr; }
+  .left-column { grid-template-rows: auto 420px; }
+  .right-column { grid-template-rows: 210px auto auto; }
+  .middle-grid { grid-template-columns: 1fr; }.context-panel, .asm-panel { min-height: 280px; }
+}
+
+@media (max-width: 560px) {
+  .program-grid { grid-template-columns: repeat(2, 1fr); }
+  .middle-grid, .resource-grid { grid-template-columns: 1fr; }
+  .timeline { grid-template-columns: repeat(12, minmax(28px, 1fr)); overflow-x: auto; }
+  .process-columns, .process-row { grid-template-columns: minmax(120px, 1fr) 90px 40px; }
+}

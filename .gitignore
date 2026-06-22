@@ -1,0 +1,16 @@
+# Visual Studio
+.vs/
+*.user
+*.suo
+
+# .NET build output
+**/bin/
+**/obj/
+
+# Local runtime files
+numbers.txt
+*.log
+
+# Local agent metadata
+.agents/
+.codex/

@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>OS Scheduler Lab</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- В верхней панели я разместила выбор алгоритма, тестового сценария
+       и ручные органы управления системным таймером. -->
+  <header class="app-header">
+    <div>
+      <h1>OS Scheduler Lab</h1>
+      <p>Эмулятор планировщика процессов</p>
+    </div>
+    <div class="header-controls">
+      <label>Алгоритм
+        <select id="algorithm">
+          <option value="fcfs">FCFS (FIFO)</option>
+          <option value="rr">Round Robin</option>
+          <option value="sjf">SJF</option>
+          <option value="guaranteed">Гарантированное</option>
+          <option value="static">Статический приоритет</option>
+          <option value="dynamic">Динамический приоритет</option>
+          <option value="mq">MQ</option>
+          <option value="mlfq">MLFQ</option>
+        </select>
+      </label>
+      <label>Сценарий
+        <select id="scenario">
+          <option value="mixed">Смешанная нагрузка</option>
+          <option value="short">Короткие задания</option>
+          <option value="starvation">Голодание</option>
+        </select>
+      </label>
+      <button id="load-scenario" type="button">Загрузить</button>
+      <button id="step" type="button">Timer</button>
+      <button id="interrupt" type="button">Прерывание</button>
+      <button id="auto" type="button">Автозапуск</button>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="left-column">
+      <!-- Первая область имитирует набор EXE-файлов. Щелчок по программе
+           открывает форму создания процесса и настройки требуемых ресурсов. -->
+      <section class="panel programs-panel">
+        <div class="section-heading">
+          <div><span class="eyebrow">Executable files</span><h2>Список программ</h2></div>
+          <span id="program-count" class="metric">8 EXE</span>
+        </div>
+        <div id="program-list" class="program-grid"></div>
+      </section>
+
+      <!-- Во второй области я показываю таблицу процессов и их текущее состояние. -->
+      <section class="panel process-panel">
+        <div class="section-heading">
+          <div><span class="eyebrow">Process table</span><h2>Диспетчер процессов</h2></div>
+          <span id="process-count" class="metric">0 процессов</span>
+        </div>
+        <div class="process-columns"><span>PID / имя</span><span>Состояние</span><span>CPU</span></div>
+        <div id="process-list" class="process-list empty-state">Запустите программу из списка выше</div>
+      </section>
+    </aside>
+
+    <section class="right-column">
+      <!-- Временная шкала хранит последние 24 такта и наглядно показывает,
+           как выбранный алгоритм распределял процессор. -->
+      <section class="panel timeline-panel">
+        <div class="section-heading compact">
+          <div><span class="eyebrow">CPU clock</span><h2>Визуализация тактов процессора</h2></div>
+          <div class="clock"><span>Такт</span><strong id="tick-number">0</strong></div>
+        </div>
+        <div class="timeline-labels"><span>Прошедшие такты</span><span id="algorithm-note">Непрерываемая очередь поступления</span></div>
+        <div id="timeline" class="timeline"></div>
+      </section>
+
+      <!-- Системный контекст соответствует упрощённому PCB, а соседнее окно
+           показывает команду псевдо-ASM, которую сейчас выполняет процессор. -->
+      <section class="middle-grid">
+        <section class="panel context-panel">
+          <div class="section-heading compact">
+            <div><span class="eyebrow">PCB</span><h2>Системный контекст</h2></div>
+          </div>
+          <div id="context" class="context empty-state">Выберите процесс</div>
+        </section>
+
+        <section class="panel asm-panel">
+          <div class="section-heading compact">
+            <div><span class="eyebrow">Execution</span><h2>Псевдо-ASM</h2></div>
+            <span id="cpu-state" class="status-badge idle">CPU IDLE</span>
+          </div>
+          <pre id="asm-code">WAIT:
+  hlt
+  jmp WAIT</pre>
+        </section>
+      </section>
+
+      <!-- Последняя область имитирует загрузку аппаратных ресурсов системы. -->
+      <section class="panel resources-panel">
+        <div class="section-heading compact">
+          <div><span class="eyebrow">Hardware</span><h2>Диспетчер устройств ПК</h2></div>
+          <span id="queue-summary" class="metric">Ready queue: 0</span>
+        </div>
+        <div class="resource-grid">
+          <div class="resource"><div><span>Процессор</span><strong id="cpu-value">0%</strong></div><div class="meter"><i id="cpu-meter"></i></div></div>
+          <div class="resource"><div><span>Оперативная память</span><strong id="ram-value">0 / 8192 MB</strong></div><div class="meter"><i id="ram-meter"></i></div></div>
+          <div class="resource"><div><span>Дисковый ввод-вывод</span><strong id="disk-value">свободен</strong></div><div class="meter"><i id="disk-meter"></i></div></div>
+          <div class="resource"><div><span>Swap</span><strong id="swap-value">0 MB</strong></div><div class="meter"><i id="swap-meter"></i></div></div>
+        </div>
+        <div id="event-log" class="event-log"><span>Система готова</span></div>
+      </section>
+    </section>
+  </main>
+
+  <!-- При создании процесса я разрешаю задать длительность, приоритет,
+       память и устройство, как требует задание лабораторной. -->
+  <dialog id="process-dialog">
+    <form method="dialog" id="process-form">
+      <div class="dialog-heading"><span class="eyebrow">Create process</span><h2 id="dialog-title">Новый процесс</h2></div>
+      <input id="program-id" type="hidden">
+      <label>Процессорное время, тактов<input id="burst" type="number" min="1" max="40" value="8"></label>
+      <label>Статический приоритет<input id="priority" type="number" min="1" max="10" value="5"></label>
+      <label>Оперативная память, MB<input id="memory" type="number" min="32" max="2048" step="32" value="256"></label>
+      <label>Устройство
+        <select id="resource"><option>Disk</option><option>Network</option><option>GPU</option><option>Printer</option></select>
+      </label>
+      <div class="dialog-actions"><button id="cancel-dialog" type="button">Отмена</button><button id="create-process" type="submit">Создать</button></div>
+    </form>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
